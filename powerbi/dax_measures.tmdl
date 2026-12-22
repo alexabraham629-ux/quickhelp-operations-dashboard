@@ -1,0 +1,213 @@
+table _Measures
+	lineageTag: 337d8d74-5c39-5a48-9167-ba2f337125a9
+
+	measure Bookings = COUNTROWS ( bookings )
+		formatString: #,0
+		displayFolder: 1 Volume
+		lineageTag: 761cd08b-e323-567a-96f6-3d3410aeb483
+
+	measure 'Completed Jobs' = CALCULATE ( COUNTROWS ( bookings ), bookings[status] = "completed" )
+		formatString: #,0
+		displayFolder: 1 Volume
+		lineageTag: 636578f9-eaf0-52e5-9f58-86ac37a80916
+
+	measure 'Lost Bookings' = CALCULATE ( COUNTROWS ( bookings ), bookings[status] = "unfulfilled_no_worker" )
+		formatString: #,0
+		displayFolder: 1 Volume
+		lineageTag: bbca6924-1d6f-5f2d-b691-75cd4c57a040
+
+	measure 'Cancelled Bookings' = CALCULATE ( COUNTROWS ( bookings ), bookings[status] = "cancelled_by_customer" )
+		formatString: #,0
+		displayFolder: 1 Volume
+		lineageTag: f7866307-1bf8-522a-8618-7c9532ff33ec
+
+	measure Revenue = SUM ( bookings[revenue_inr] )
+		formatString: ₹#,0
+		displayFolder: 1 Volume
+		lineageTag: cc14defc-8963-5369-b697-c00cc49e2b0d
+
+	measure 'Revenue Lost' = CALCULATE ( SUM ( bookings[list_price_inr] ), bookings[status] <> "completed" )
+		formatString: ₹#,0
+		displayFolder: 1 Volume
+		lineageTag: 95f90525-a3c8-5b0f-986f-2ba27dcc7395
+
+	measure 'Revenue (Cr)' = DIVIDE ( [Revenue], 10000000 )
+		formatString: ₹0.00 \C\r
+		displayFolder: 1 Volume
+		lineageTag: 2c6dda6a-0e48-5141-bd88-21d13be6863b
+
+	measure 'Revenue (Lakh)' = DIVIDE ( [Revenue], 100000 )
+		formatString: ₹#,0.0 \L
+		displayFolder: 1 Volume
+		lineageTag: e3e1af88-e405-51e8-9c71-dfb78b6ff83f
+
+	measure 'Revenue Lost (Lakh)' = DIVIDE ( [Revenue Lost], 100000 )
+		formatString: ₹#,0.0 \L
+		displayFolder: 1 Volume
+		lineageTag: e0345777-f5a1-56f8-9777-bae2abe4b842
+
+	measure 'Days in Period' = COUNTROWS ( 'Calendar' )
+		formatString: #,0
+		displayFolder: 1 Volume
+		lineageTag: e14931dd-ed1f-5f15-8024-60b7813d4a36
+
+	measure 'Bookings per Day' = DIVIDE ( [Bookings], [Days in Period] )
+		formatString: #,0
+		displayFolder: 1 Volume
+		lineageTag: 57aa95f0-30b1-5733-b2d0-4dfaf53d5b7a
+
+	measure 'Fulfilment Rate' = DIVIDE ( [Completed Jobs], [Bookings] )
+		formatString: 0.0%
+		displayFolder: 2 Service
+		lineageTag: 6396b273-9b31-51e6-b084-048ccd7eb4f0
+
+	measure 'Lost Rate' = DIVIDE ( [Lost Bookings], [Bookings] )
+		formatString: 0.0%
+		displayFolder: 2 Service
+		lineageTag: b7bab2ce-21c4-5e7a-9826-5167ad4d3e66
+
+	measure 'Cancellation Rate' = DIVIDE ( [Cancelled Bookings], [Bookings] )
+		formatString: 0.0%
+		displayFolder: 2 Service
+		lineageTag: 872040fb-671a-5b71-a240-3f44f5b7364f
+
+	measure 'Avg Wait (min)' = AVERAGE ( bookings[wait_minutes] )
+		formatString: 0.0
+		displayFolder: 2 Service
+		lineageTag: bea77ceb-d714-5ea0-910c-2ddc87212445
+
+	measure 'Within 15 Min' = AVERAGE ( bookings[within_sla] )
+		formatString: 0.0%
+		displayFolder: 2 Service
+		lineageTag: b4717b65-d641-5914-bc5f-0419812bc97d
+
+	measure 'Avg Rating' = AVERAGE ( bookings[customer_rating] )
+		formatString: 0.00
+		displayFolder: 2 Service
+		lineageTag: 77d435c6-4451-5565-9471-c63d4341bdf2
+
+	measure 'Avg Order Value' = DIVIDE ( [Revenue], [Completed Jobs] )
+		formatString: ₹#,0
+		displayFolder: 2 Service
+		lineageTag: 79c07c15-272d-56e3-b5ba-8764672dd683
+
+	measure 'Worker Days' = SUM ( worker_shifts[attended] )
+		formatString: #,0
+		displayFolder: 3 Workforce
+		lineageTag: bc74bf7a-cb6d-5593-988e-661b5d05ad78
+
+	measure Utilisation = DIVIDE ( SUM ( worker_shifts[busy_minutes] ), [Worker Days] * 480 )
+		formatString: 0.0%
+		displayFolder: 3 Workforce
+		lineageTag: 9a3588a0-18ab-5617-a1e3-9aa0fa42ab16
+
+	measure 'Worker Pay' = SUM ( worker_shifts[pay_inr] )
+		formatString: ₹#,0
+		displayFolder: 3 Workforce
+		lineageTag: ec236dd4-e19a-5a33-8273-964971cdd282
+
+	measure 'Contribution Margin' = DIVIDE ( [Revenue] - [Worker Pay], [Revenue] )
+		formatString: 0.0%
+		displayFolder: 3 Workforce
+		lineageTag: 58e8765d-1489-5d11-9191-882710678688
+
+	measure 'Revenue per Worker Day' = DIVIDE ( [Revenue], [Worker Days] )
+		formatString: ₹#,0
+		displayFolder: 3 Workforce
+		lineageTag: ddf34923-4f51-534d-9507-3d592e7009a8
+
+	measure 'Workers on Shift (avg)' =
+			VAR h = SELECTEDVALUE ( 'Hour'[Hour] )
+			VAR present =
+			    CALCULATE (
+			        SUM ( worker_shifts[attended] ),
+			        FILTER (
+			            worker_shifts,
+			            ( worker_shifts[shift] = "Morning" && h >= 6 && h < 14 )
+			            || ( worker_shifts[shift] = "Day" && h >= 10 && h < 18 )
+			            || ( worker_shifts[shift] = "Evening" && h >= 13 && h < 21 )
+			        )
+			    )
+			RETURN
+			    DIVIDE ( present, [Days in Period] )
+		formatString: #,0
+		displayFolder: 3 Workforce
+		lineageTag: 91142d64-70a7-5266-add0-61df7af94c21
+
+	measure 'Bookings per Worker on Shift' = DIVIDE ( [Bookings per Day], [Workers on Shift (avg)] )
+		formatString: 0.00
+		displayFolder: 3 Workforce
+		lineageTag: 968e4ef1-a5d8-526d-a43e-3bd2a7b09358
+
+	measure 'Workers Now' =
+			VAR lastDay = MAX ( 'Calendar'[date] )
+			RETURN
+			    CALCULATE ( COUNTROWS ( workers ), workers[join_date] <= lastDay )
+		formatString: #,0
+		displayFolder: 3 Workforce
+		lineageTag: e949d7d1-ed90-534a-9e86-5fc893a17c3e
+
+	measure 'Demand Minutes per Day' = DIVIDE ( SUMX ( bookings, RELATED ( services[duration_min] ) + 9 ), [Days in Period] )
+		formatString: #,0
+		displayFolder: 3 Workforce
+		lineageTag: 6aad47c6-e228-5698-bb46-d4bfa3440ca1
+
+	measure 'Workers Needed' = ROUND ( DIVIDE ( [Demand Minutes per Day], 480 * 0.65 * 0.78 ), 0 )
+		formatString: #,0
+		displayFolder: 3 Workforce
+		lineageTag: 393c22a2-8ed5-5e6c-b3d5-812ff5755017
+
+	measure 'Worker Gap' = [Workers Needed] - [Workers Now]
+		formatString: +#,0;-#,0;0
+		displayFolder: 3 Workforce
+		lineageTag: 0c8d80a2-6916-5ceb-992b-f30b508646cc
+
+	measure 'Worker Gap Colour' = IF ( [Worker Gap] > 0, "#F26B5B", "#2EC4A0" )
+		displayFolder: 3 Workforce
+		lineageTag: c99e8174-b31c-5504-b7de-e735f7f95640
+
+	measure 'Staffing Verdict' =
+			VAR lost = [Lost Rate]
+			VAR util = [Utilisation]
+			RETURN
+			    SWITCH (
+			        TRUE (),
+			        ISBLANK ( lost ), BLANK (),
+			        lost >= 0.12 && util >= 0.60, "Add workers",
+			        lost >= 0.12, "Fix shift timing",
+			        util < 0.50, "Move workers out",
+			        "Balanced"
+			    )
+		displayFolder: 3 Workforce
+		lineageTag: 34901c77-c005-5ed0-9df3-458f5259d841
+
+	measure 'Area Latitude' = AVERAGE ( areas[lat] )
+		formatString: 0.000
+		displayFolder: 4 Map
+		lineageTag: ac9ef3d2-2dcb-5293-b6d8-d9cbdaa3dd93
+
+	measure 'Area Longitude' = AVERAGE ( areas[lon] )
+		formatString: 0.000
+		displayFolder: 4 Map
+		lineageTag: a50bf201-340d-5d25-a8d4-97ce4a4e36a4
+
+	column Placeholder
+		dataType: string
+		isHidden
+		lineageTag: 525f4ab0-5bec-5d8f-b2bf-9b7cd4b7c8a4
+		summarizeBy: none
+		sourceColumn: Placeholder
+
+		annotation SummarizationSetBy = Automatic
+
+	partition _Measures = m
+		mode: import
+		source =
+				let
+				    Source = #table({"Placeholder"}, {}),
+				    Typed = Table.TransformColumnTypes(Source, {{"Placeholder", type text}})
+				in
+				    Typed
+
+	annotation PBI_ResultType = Table
+
